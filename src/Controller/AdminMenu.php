@@ -13,6 +13,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Contracts\Menu\MenuItemInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Contracts\Provider\AdminContextProviderInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\CrudDto;
 use Pushword\Admin\Menu\AdminMenuItemsEvent;
+use Pushword\Api\Security\ApiTokenAuthenticator;
 use Pushword\Core\Site\SiteRegistry;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,6 +78,13 @@ final readonly class AdminMenu
             'weight' => 500,
             'item' => MenuItem::section('adminLabelTools'),
         ];
+
+        if (class_exists(ApiTokenAuthenticator::class)) {
+            yield [
+                'weight' => 460,
+                'item' => MenuItem::linkToRoute('adminApiAccessTitle', 'fas fa-key', 'admin_api_access'),
+            ];
+        }
     }
 
     /**
@@ -175,6 +183,12 @@ final readonly class AdminMenu
                 ...$this->createHostMenuItems($host, PageCrudController::class),
             ];
         }
+
+        $subItems[] = MenuItem::linkToRoute(
+            'adminTranslationReviewTitle',
+            'fas fa-language',
+            'admin_translation_review',
+        );
 
         return MenuItem::subMenu('adminLabelContent', 'fas fa-file')->setSubItems($subItems);
     }
