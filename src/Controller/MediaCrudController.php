@@ -10,6 +10,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\ActionGroup;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
@@ -40,6 +42,8 @@ use Pushword\Core\Utils\FlashBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+
+use function Symfony\Component\Translation\t;
 
 /** @extends AbstractAdminCrudController<Media> */
 class MediaCrudController extends AbstractAdminCrudController
@@ -128,6 +132,19 @@ class MediaCrudController extends AbstractAdminCrudController
                 'crud/edit' => '@pwAdmin/media/edit.html.twig',
             ])
             ->showEntityActionsInlined();
+    }
+
+    #[Override]
+    public function configureActions(Actions $actions): Actions
+    {
+        $deleteLabel = t('action.delete', domain: 'EasyAdminBundle');
+        $delete = Action::new(Action::DELETE, $deleteLabel, 'internal:delete')
+            ->linkToCrudAction(Action::DELETE)
+            ->asDangerAction()
+            ->askConfirmation(buttonLabel: $deleteLabel);
+
+        return $actions->add(Crud::PAGE_EDIT, ActionGroup::new('mediaActions', t('action.entity_actions', domain: 'EasyAdminBundle'))
+            ->addAction($delete));
     }
 
     /** @param AdminContext<Media> $context */
@@ -321,8 +338,14 @@ class MediaCrudController extends AbstractAdminCrudController
             ]);
         }
 
+        $hash = $media->getHash();
+        if (\is_resource($hash)) {
+            $hash = stream_get_contents($hash, offset: 0);
+        }
+
         return $this->renderView('@pwAdmin/media/media_show.preview_image.html.twig', [
             'media' => $media,
+            'preview_version' => \is_string($hash) ? bin2hex($hash) : '',
             'rotate_left_url' => $this->rotateUrl($media, 'rotateLeft'),
             'rotate_right_url' => $this->rotateUrl($media, 'rotateRight'),
         ]);
