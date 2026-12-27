@@ -1,29 +1,31 @@
-export function submenuFilter() {
-  document.querySelectorAll('#main-menu .menu-item.has-submenu').forEach((menuItem) => {
-    const submenu = menuItem.querySelector('.submenu')
-    if (!submenu) return
+import { label } from './admin.labels'
 
-    const items = submenu.querySelectorAll(':scope > li.menu-item')
+export function submenuFilter() {
+  document.querySelectorAll('#main-menu .ea-sidebar-submenu-items').forEach((submenu) => {
+    const items = submenu.querySelectorAll(':scope > .ea-sidebar-item')
     if (items.length <= 5) return
 
     const input = document.createElement('input')
     input.type = 'text'
-    input.placeholder = 'Filter...'
+    input.placeholder = label('filter', 'Filter…')
+    input.setAttribute('aria-label', input.placeholder)
 
     const li = document.createElement('li')
     li.className = 'submenu-filter'
     li.appendChild(input)
     submenu.prepend(li)
 
+    // The list scrolls: bring the site being browsed into it.
+    const current = submenu.querySelector('.is-active > a:not(.d-none)')
+    if (current) submenu.scrollTop += current.getBoundingClientRect().bottom - submenu.getBoundingClientRect().bottom
+
     input.addEventListener('input', () => {
       const query = input.value.toLowerCase()
       items.forEach((item) => {
-        if (item.classList.contains('d-none')) return
-        const label = item.querySelector('.menu-item-label')
-        if (!label) return
-        const text = label.textContent.toLowerCase()
-        if (text.includes('see all') || text.includes('voir tout')) return
-        item.style.display = query && !text.includes(query) ? 'none' : ''
+        if (item.querySelector('.d-none, .pw-menu-all')) return
+        const itemLabel = item.querySelector('.ea-sidebar-item-label')
+        if (!itemLabel) return
+        item.style.display = query && !itemLabel.textContent.toLowerCase().includes(query) ? 'none' : ''
       })
     })
   })
